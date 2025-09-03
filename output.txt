@@ -1,0 +1,75 @@
+"""
+URL configuration for FirstDjango project.
+
+The `urlpatterns` list routes URLs to views. For more information please see:
+    https://docs.djangoproject.com/en/5.2/topics/http/urls/
+Examples:
+Function views
+    1. Add an import:  from my_app import views
+    2. Add a URL to urlpatterns:  path('', views.home, name='home')
+Class-based views
+    1. Add an import:  from other_app.views import Home
+    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
+Including another URLconf
+    1. Import the include() function: from django.urls import include, path
+    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
+"""
+from django.contrib import admin
+from django.urls import path
+from todo_list import views as todo_views
+
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    path('', todo_views.home, name = 'home'),
+    path('about/', todo_views.about, name='about'),
+    path('delete/<list_id>', todo_views.delete, name='delete'),
+    path('strike/<list_id>', todo_views.strike, name='strike'),
+    path('unstrike/<list_id>', todo_views.unstrike, name='unstrike'),
+]from django.db import models
+
+class List(models.Model):   # name stays uppercase
+    item = models.CharField(max_length=255)
+    completed = models.BooleanField(default=False)
+
+    def __str__(self):
+        return self.itemfrom django import forms
+from .models import List   # FIX
+
+class ListForm(forms.ModelForm):
+    class Meta:
+        model = List   # FIX
+        fields = ['item', 'completed']from django.shortcuts import render, redirect
+from .models import List   # FIX: use List (capital L)
+from .forms import ListForm
+
+def home(request):
+    if request.method == 'POST':
+        form = ListForm(request.POST or None)
+        if form.is_valid():
+            form.save()
+        return redirect('home')   # always return a response after POST
+    else:
+        all_items = List.objects.all()   # FIX: use List not list
+        context = {'all_items': all_items}
+        return render(request, 'home.html', context)
+
+def about(request):
+    context = {'myname': 'Meynard'}
+    return render(request, 'about.html', context)
+
+def delete(request, list_id):
+    item = List.objects.get(pk=list_id)   # FIX
+    item.delete()
+    return redirect('home')
+
+def strike(request, list_id):
+    item = List.objects.get(pk=list_id)   # FIX
+    item.completed = True
+    item.save()
+    return redirect('home')
+
+def unstrike(request, list_id):
+    item = List.objects.get(pk=list_id)   # FIX
+    item.completed = False
+    item.save()
+    return redirect('home')
